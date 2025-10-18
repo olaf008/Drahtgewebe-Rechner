@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Drahtgewebe-Rechner</title>
+  <style>
+    *,*::before,*::after{box-sizing:border-box}
+    html,body{height:100%}
+    :root{
+      --bg: linear-gradient(135deg,#a1c4fd 0%,#c2e9fb 100%);
+      --card: #ffffffee;
+      --muted: #1f2937;
+      --text: #111827;
+      --ring: #3b82f6;
+      --accent: #2563eb;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --row-bg: #f0f9ff;
+      --radius: 16px;
+      --fs-base: 16px;
+      --lh: 1.6;
+      --pad: 20px;
+      --shadow: 0 8px 20px rgba(0,0,0,0.1);
+    }
+    .dark{
+      --bg: linear-gradient(135deg,#1e3c72 0%,#2a5298 100%);
+      --card: #1f2937ee;
+      --muted: #d1d5db;
+      --text: #f9fafb;
+      --ring: #60a5fa;
+      --accent: #93c5fd;
+      --danger: #f87171;
+      --success: #34d399;
+      --row-bg: #0b1220;
+    }
+
+    body{
+      margin:0;
+      background:var(--bg);
+      font:var(--fs-base)/var(--lh) "Inter", system-ui, sans-serif;
+      color:var(--text);
+      min-height:100vh;
+      display:flex;
+      justify-content:center;
+      align-items:flex-start;
+      padding:32px 16px;
+      transition: background 0.3s ease;
+    }
+    .wrap{max-width:900px;width:100%}
+    h1{font-size:clamp(28px,4vw,38px);margin:0 0 20px 0;font-weight:700;color:var(--accent)}    
+
+    .card{background:var(--card);border:1px solid var(--ring);border-radius:var(--radius);margin:0 0 20px 0;box-shadow:var(--shadow);transition: box-shadow 0.2s ease, background 0.3s ease;overflow:hidden}
+    .card:hover{ box-shadow:0 10px 24px rgba(0,0,0,0.12) }
+    .content{padding:var(--pad)}
+
+    .grid{display:grid;gap:16px}
+    .g2{grid-template-columns:1fr 1fr}
+    .g4{grid-template-columns:repeat(4,1fr)}
+    .grid>*{min-width:0}
+    @media(max-width:900px){.g4{grid-template-columns:repeat(2,1fr)}}
+    @media(max-width:560px){.g2,.g4{grid-template-columns:1fr}}
+
+    label{display:block;font-size:.85em;color:var(--muted);margin-bottom:6px;font-weight:600}
+    input,select,output{width:100%;padding:12px 14px;border-radius:10px;border:1px solid var(--ring);background:#fff;color:var(--text);font-size:1em;transition:border .2s, box-shadow .2s}
+    .dark input,.dark select,.dark output{background:#374151;color:#f9fafb}
+    input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.25)}
+    output{display:block}
+
+    .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;background:var(--row-bg);border:1px solid var(--ring);border-radius:10px;padding:14px 16px;margin-top:12px;font-size:clamp(14px,2vw,16px)}
+    .row span:first-child{min-width:180px}
+    .row span:last-child{font-variant-numeric:tabular-nums;font-weight:600;color:var(--accent);margin-left:auto}
+
+    .note{color:var(--danger);font-size:.9em;margin-top:8px;font-weight:600}
+    .hidden{display:none}
+
+    .header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+
+    /* --- Toggle (50x20 Track, 20x20 Punkt, horizontal gleitend) --- */
+    .toggle{
+      appearance:none;
+      width:50px;
+      height:20px;
+      border-radius:20px;
+      cursor:pointer;
+      background:#cfd4dc;
+      outline:none;
+      border:1px solid #000;
+      transition:background .25s ease;
+      position:relative;
+      flex:0 0 auto;
+    }
+    .toggle:before{
+      content:"";
+      position:absolute;
+      top:50%;
+      left:0;
+      transform:translate(0,-50%);
+      width:20px;
+      height:20px;
+      border-radius:50%;
+      background:#fff;
+      box-shadow:0 1px 2px rgba(0,0,0,.25);
+      transition:transform .25s ease;
+    }
+    .toggle:checked{ background:#2563eb }
+    .toggle:checked:before{ transform:translate(30px,-50%) }
+
+    footer{text-align:center;margin-top:16px;padding:12px;font-size:.9em;color:var(--muted)}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <h1>Drahtgewebe-Rechner</h1>
+    <label title="Dark Mode">
+      <input id="themeToggle" class="toggle" type="checkbox" aria-label="Dark Mode umschalten">
+    </label>
+  </div>
+
+  <div class="card">
+    <div class="content grid g2">
+      <div>
+        <label for="mode">Eingabeart</label>
+        <select id="mode">
+          <option value="Wd" selected>Maschenweite</option>
+          <option value="Nd">Nr.</option>
+        </select>
+      </div>
+      <div>
+        <label for="prec">Nachkommastellen</label>
+        <select id="prec">
+          <option>2</option>
+          <option selected>3</option>
+          <option>4</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="content grid g2">
+      <div>
+        <label for="spm">Maschinengeschwindigkeit (Anschläge/min)</label>
+        <input id="spm" inputmode="decimal" value="0">
+      </div>
+      <div>
+        <label for="mph">Leistung (m/h)</label>
+        <output id="mph">–</output>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="content">
+      <div id="in-Wd" class="grid g4">
+        <div><label for="W">Maschenweite W (mm)</label><input id="W" inputmode="decimal" value="0.50"></div>
+        <div><label for="dW">Drahtdurchmesser d (mm)</label><input id="dW" inputmode="decimal" value="0.70"></div>
+        <div>
+          <label for="baseW">per</label>
+          <select id="baseW">
+            <option value="26" selected>26 mm</option>
+            <option value="25.4">25,4 mm</option>
+            <option value="27">27 mm</option>
+            <option value="10">10 mm</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="in-Nd" class="grid g4 hidden">
+        <div><label for="N">Nr.</label><input id="N" inputmode="decimal" value="18"></div>
+        <div><label for="dN">Drahtdurchmesser d (mm)</label><input id="dN" inputmode="decimal" value="0.70"></div>
+        <div>
+          <label for="baseN">per</label>
+          <select id="baseN">
+            <option value="26" selected>26 mm</option>
+            <option value="25.4">25,4 mm</option>
+            <option value="27">27 mm</option>
+            <option value="10">10 mm</option>
+          </select>
+        </div>
+        <div><label for="BN">Gewebebreite B (cm)</label><input id="BN" inputmode="decimal" value="100"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="content">
+      <div class="row"><span>Teilung p (Mittenabstand)</span><span id="pmm">–</span></div>
+      <div class="row"><span>Nr.</span><span id="meshSel">–</span></div>
+      <div class="row"><span>Maschenweite W</span><span id="Wout">–</span></div>
+      <div class="row"><span>Offene Fläche</span><span id="open">–</span></div>
+      <div id="faden-row" class="row hidden"><span>Fadenzahl (gerundet)</span><span id="faden">–</span></div>
+      <div id="note" class="note hidden"></div>
+    </div>
+  </div>
+
+  <footer>
+    <p>Tino © 2025</p>
+  </footer>
+</div>
+
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  const mode=$("mode"), prec=$("prec"), W=$("W"), dW=$("dW"), baseW=$("baseW"), N=$("N"), dN=$("dN"), baseN=$("baseN"), BN=$("BN"), spm=$("spm");
+  const inW=$("in-Wd"), inN=$("in-Nd");
+  const out={ pmm:$("pmm"), meshSel:$("meshSel"), Wout:$("Wout"), open:$("open"), faden:$("faden"), note:$("note"), mph:$("mph") };
+  const fadenRow=$("faden-row");
+  const themeToggle=$("themeToggle");
+
+  const toM=mm=>mm/1000, fromM=m=>m*1000;
+  const fmt=(n,dec)=>Number.isFinite(n)?Number(n).toFixed(dec):"–";
+  const baseVal=sel=>{ if(!sel) return NaN; const v=sel.value; return v==="26"?0.026:(v==="25.4"?0.0254:(v==="27"?0.027:0.01)); };
+  const currentBase=()=> mode.value==="Wd"?baseVal(baseW):baseVal(baseN);
+  const parseNum=x=> parseFloat(String(x).replace(",","."));
+  const pitchFromNd=(Nval, sel)=> baseVal(sel)/Nval;
+
+  function recalc(){
+    const pDec=parseInt(prec.value)||3; let dm=0,Wm=NaN,pitch=NaN,note="",Bcm=0;
+    if(mode.value==="Wd"){
+      const d=parseNum(dW.value), w=parseNum(W.value);
+      Bcm=100;
+      if(!(d>0&&w>0)) return paintInvalid();
+      dm=toM(d); Wm=toM(w); pitch=Wm+dm;
+    }else{
+      const d=parseNum(dN.value), n=parseNum(N.value);
+      Bcm=parseNum(BN.value);
+      if(!(d>0&&n>0)) return paintInvalid();
+      dm=toM(d); pitch=pitchFromNd(n, baseN); Wm=pitch-dm; if(Wm<=0) note="Warnung: Maschenweite ≤ 0.";
+    }
+
+    const per=currentBase()/pitch;
+    const open=(Wm>0)?(Wm*Wm)/(pitch*pitch):NaN;
+
+    const SPM=parseNum(spm.value);
+    const mph_val=(Number.isFinite(SPM)&&SPM>0&&Number.isFinite(pitch))?(pitch*SPM*60):NaN;
+
+    const Bmm=(Number.isFinite(Bcm)?Bcm:0)*10; // cm -> mm
+    const pitch_mm=fromM(pitch);
+    const faden=Bmm/pitch_mm;
+
+    const b=currentBase();
+    const basisLabel=(b===0.026?"/26 mm":(b===0.0254?"/25,4 mm":(b===0.027?"/27 mm":"/10 mm")));
+
+    out.pmm.textContent=fmt(fromM(pitch),pDec)+" mm";
+    out.meshSel.textContent=fmt(per,pDec)+" "+basisLabel;
+    out.Wout.textContent=fmt(fromM(Wm),pDec)+" mm";
+    out.open.textContent=fmt(open*100,pDec)+" %";
+    out.mph.textContent=Number.isFinite(mph_val)?fmt(mph_val,pDec)+" m/h":"–";
+
+    if(mode.value==="Nd"){
+      out.faden.textContent=Number.isFinite(faden)?Math.round(faden):"–";
+      fadenRow.classList.remove("hidden");
+    } else {
+      fadenRow.classList.add("hidden");
+    }
+
+    if(note){ out.note.textContent=note; out.note.classList.remove("hidden") } else { out.note.textContent=""; out.note.classList.add("hidden") }
+  }
+
+  function paintInvalid(){
+    ["pmm","meshSel","Wout","open","faden","mph"].forEach(id=>{const el=$(id); if(el) el.textContent="–";});
+    out.note.classList.add("hidden");
+  }
+
+  mode?.addEventListener("change", ()=>{const isWd=mode.value==="Wd";inW?.classList.toggle("hidden",!isWd);inN?.classList.toggle("hidden",isWd);recalc();});
+
+  baseN?.setAttribute("data-old", baseN.value);
+  baseN?.addEventListener("change", ()=>{
+    if(mode.value!=="Nd") return;
+    const n=parseNum(N.value); if(!(n>0)) return recalc();
+    const old=baseN.getAttribute("data-old")||baseN.value;
+    const p_old=baseVal({value:old})/n;
+    const base_new=baseVal(baseN);
+    if(Number.isFinite(p_old)&&p_old>0){ const n_new=base_new/p_old; const pDec=parseInt(prec.value)||3; N.value=fmt(n_new,pDec); }
+    baseN.setAttribute("data-old", baseN.value);
+    recalc();
+  });
+
+  baseW?.addEventListener("change", recalc);
+  [prec,W,dW,N,dN,BN,spm].filter(Boolean).forEach(el=>el.addEventListener("input", recalc));
+
+  themeToggle?.addEventListener("change", ()=>{
+    document.documentElement.classList.toggle('dark', themeToggle.checked);
+  });
+
+  // Start
+  recalc();
+})();
+</script>
+</body>
+</html>
